@@ -24,6 +24,14 @@ Private repositories and pre-releases are never published.
 
 In the repository: *Actions > New workflow > "Zenodo DOI on release (SBE)" > Commit*, then add a filled `.zenodo.json` (copy it from the template).
 
+## Renamed repository
+
+Zenodo finds earlier versions through the repository URL. After a rename, add the old URL to `related_identifiers` in `.zenodo.json`, so the next release stays a new version of the same record:
+
+```json
+{"identifier": "https://github.com/Tum-Soil-Biophysics/OLD-NAME", "relation": "isNewVersionOf", "scheme": "url"}
+```
+
 ## Check before releasing
 
 *Actions > Zenodo DOI on release > Run workflow*, enter the tag, keep **dry run** ticked. The run reports whether `.zenodo.json` is valid and whether a new record or a new version would be created. Nothing is published.

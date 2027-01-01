@@ -7,6 +7,10 @@ Metadata come from .zenodo.json in the calling repository.
 - First release of a repository: new Zenodo record (new DOI), placed in the SBE community.
 - Later releases: new version of the same record (same "all versions" DOI).
   Earlier versions are found through the repository URL in related_identifiers.
+  After a repository was renamed, list its old URL in .zenodo.json as
+  {"identifier": "https://github.com/Tum-Soil-Biophysics/OLD-NAME",
+   "relation": "isNewVersionOf", "scheme": "url"}; records with that URL then
+  count as earlier versions too.
 - DRY_RUN=true: check everything and report what would happen, publish nothing.
 """
 import datetime
@@ -80,6 +84,13 @@ related += [
     {"identifier": f"{REPO_URL}/tree/{TAG}", "relation": "isIdenticalTo", "scheme": "url"},
 ]
 meta["related_identifiers"] = related
+# URLs under which earlier versions were published: this repository, and
+# old names of it listed as isNewVersionOf (renamed repositories)
+KNOWN_URLS = {REPO_URL} | {
+    r["identifier"].rstrip("/") for r in related
+    if r.get("relation") == "isNewVersionOf"
+    and str(r.get("identifier", "")).startswith("https://github.com/")
+}
 # Every record of the group goes into the SBE community.
 comms = [c for c in meta.get("communities", []) if c.get("identifier") != COMMUNITY]
 meta["communities"] = comms + [{"identifier": COMMUNITY}]
@@ -99,7 +110,7 @@ while previous is None:
     batch = call("GET", f"{BASE}/deposit/depositions", params={"size": 100, "page": page, "sort": "mostrecent"})
     for dep in batch:
         ids = [r.get("identifier") for r in dep.get("metadata", {}).get("related_identifiers", [])]
-        if dep.get("submitted") and REPO_URL in ids:
+        if dep.get("submitted") and KNOWN_URLS & {str(i).rstrip("/") for i in ids if i}:
             previous = dep
             break
     if len(batch) < 100:
